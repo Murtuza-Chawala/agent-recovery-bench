@@ -16,6 +16,8 @@ import sys
 from tempfile import TemporaryDirectory
 import tomllib
 
+from .scenarios import canonical
+
 NAME = 'agent-recovery-bench'
 ROOT = Path(__file__).resolve().parents[1]
 MINIMUM = (3, 12)
@@ -139,6 +141,7 @@ def adapter(path, trusted):
 
 def configure(parser):
     parser.add_argument('--check', action='store_true', help='Check this setup offline and name a fix for each problem')
+    parser.add_argument('--json', action='store_true', help='With --check, emit versioned JSON diagnostics')
     parser.add_argument('--strict', action='store_true',
                         help='With --check, exit 1 for advisories alone (default 0). Broken checks always exit 2.')
     parser.add_argument('--output-dir', type=Path, metavar='DIR',
@@ -158,12 +161,18 @@ def execute(args):
     if args.adapter:
         checks.append(('adapter', lambda: adapter(args.adapter, args.import_adapter)))
     seen = set()
+    rows = []
     for name, check in checks:
         status, fix = check()
         seen.add(status)
-        print(f'{name:<12}{status}', flush=True)
-        if fix:
-            print(f'  fix: {fix}', flush=True)
+        if args.json:
+            rows.append(dict(id=name, status=status, fix=fix))
+        else:
+            print(f'{name:<12}{status}', flush=True)
+            if fix:
+                print(f'  fix: {fix}', flush=True)
+    if args.json:
+        print(canonical(dict(schema='arb-doctor/1', checks=rows)))
     if 'broken' in seen:
         return 2
     return 1 if args.strict and 'advisory' in seen else 0

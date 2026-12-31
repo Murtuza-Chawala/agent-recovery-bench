@@ -51,6 +51,37 @@ Expect **two passes, one masked failure and one duplicate**. The demo runs local
 
 To inspect the four traces, run `python3.12 -m recovery_bench demo --json > arb-traces.json` from source or `arb demo --json > arb-traces.json` after installing the CLI.
 
+### Check a CI environment before running an agent
+
+`arb doctor` prints the installed dependency versions. Use `arb doctor --check` for offline setup
+checks, or `arb doctor --check --json` for the same ordered diagnostics in a machine-readable format.
+For a healthy install without optional LangGraph packages, an example report is:
+
+```json
+{"schema":"arb-doctor/1","checks":[{"fix":null,"id":"python","status":"ok"},{"fix":null,"id":"package","status":"ok"},{"fix":null,"id":"langgraph","status":"absent"},{"fix":null,"id":"conformance","status":"ok"},{"fix":null,"id":"output","status":"ok"}]}
+```
+
+Each check has a stable `id`, a `status` (`ok`, `absent`, `advisory`, or `broken`), and a `fix` hint
+(or `null` when none is needed). `--adapter FILE` adds the `adapter` check. The JSON uses the same
+statuses and hints as the text display without including personal paths, adapter contents, or environment values.
+
+A CI pre-step can save the diagnostics and stop before running the agent:
+
+```sh
+code=0
+arb doctor --check --json --strict > arb-doctor.json || code=$?
+case "$code" in
+  0) echo "Setup ready" ;;
+  1) echo "Review setup advisories"; exit 1 ;;
+  2) echo "Repair broken setup checks"; exit 2 ;;
+  *) exit "$code" ;;
+esac
+```
+
+Without `--strict`, advice alone exits 0; with it, advice exits 1. Broken checks exit 2 in either mode,
+even with advice. `absent` is normal when an optional dependency is not installed. These are setup
+diagnostics, not `arb gate` release verdicts.
+
 ### Read the demo in Node.js
 
 With Node.js 18+, run the [reader](../examples/node/read-demo.mjs) on the saved traces from the checkout root. It uses no external packages.
