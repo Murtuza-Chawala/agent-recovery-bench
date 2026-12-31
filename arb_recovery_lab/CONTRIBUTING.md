@@ -7,6 +7,26 @@ worker pay again?
 
 [Browse the case gallery](https://ankitgoelcmu.github.io/agent-recovery-bench/#gallery) · [Propose a scenario without coding](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/new?template=recovery-case.md)
 
+## First contributor check
+
+From a clean repository checkout, use Python 3.12 or later with the standard
+library's SQLite module available. No package installation, API keys, model
+provider, or live service is needed for this core check. From the checkout root,
+run:
+
+~~~sh
+python3.12 scripts/check.py
+~~~
+
+The runner discovers the tests, checks the required test inventory and rejects
+socket connections during discovery and execution. It prints test results and
+reasons for optional integration skips; a failed test or incomplete discovery
+returns a nonzero exit status. A successful core run may still contain skips.
+For the zero-skip check, first install the pinned optional LangGraph and
+OpenTelemetry dependencies as described in [installation and verification](../docs/TESTING.md#optional-langgraph),
+then run `python scripts/check.py --full` in that environment. Do not interpret
+missing integration measurements as zero.
+
 ## Add one file
 
 Use a checkout of the [current source](https://github.com/ankitgoelcmu/agent-recovery-bench/tree/main) and Python 3.12+. The lab runs offline with scripted agents.
